@@ -1,0 +1,55 @@
+externalSecrets:
+  secretStoreName: secrets-manager
+  refreshInterval: 1h
+  s3AccessKeyIdSecret: VELERO_S3_ACCESS_KEY_ID
+  s3SecretAccessKeySecret: VELERO_S3_SECRET_ACCESS_KEY
+  repoPasswordSecret: VELERO_REPO_PASSWORD
+
+velero:
+  initContainers:
+    - name: velero-plugin-for-aws
+      image: velero/velero-plugin-for-aws:v1.11.0
+      imagePullPolicy: IfNotPresent
+      volumeMounts:
+        - mountPath: /target
+          name: plugins
+
+  credentials:
+    useSecret: true
+    existingSecret: cloud-credentials
+
+  configuration:
+    backupStorageLocation:
+      - name: default
+        provider: aws
+        bucket: jakubswi-homelab-velero-186712718497
+        default: true
+        config:
+          region: eu-north-1
+    features: EnableCSI=false
+    defaultVolumesToFsBackup: true
+    uploaderType: kopia
+    defaultRepoMaintainFrequency: 24h
+
+  deployNodeAgent: true
+
+  nodeAgent:
+    podVolumePath: /var/lib/kubelet/pods
+    privileged: false
+    tolerations:
+      - operator: Exists
+
+  schedules:
+    nightly-stateful-apps:
+      disabled: false
+      schedule: "0 3 * * *"
+      useOwnerReferencesInBackup: false
+      template:
+        ttl: "720h"
+        includedNamespaces:
+          - vaultwarden
+          - authentik
+          - audiobookshelf
+          - adguard
+        defaultVolumesToFsBackup: true
+        storageLocation: default
