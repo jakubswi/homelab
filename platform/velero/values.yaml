@@ -18,6 +18,8 @@ velero:
     useSecret: true
     existingSecret: cloud-credentials
 
+  snapshotsEnabled: false
+
   configuration:
     backupStorageLocation:
       - name: default
@@ -26,6 +28,7 @@ velero:
         default: true
         config:
           region: eu-north-1
+    volumeSnapshotLocation: []
     features: EnableCSI=false
     defaultVolumesToFsBackup: true
     uploaderType: kopia
