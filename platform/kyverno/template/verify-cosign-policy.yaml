@@ -1,0 +1,52 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-cosign-keyless-images
+  annotations:
+    policies.kyverno.io/title: Verify Keyless Cosign Image Signatures
+    policies.kyverno.io/category: Supply Chain Security (SLSA)
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Ensures all container images from ghcr.io/jakubswi/* are signed via
+      GitHub Actions OIDC keyless Cosign and recorded in Rekor.
+spec:
+  validationFailureAction: {{ .Values.policy.validationFailureAction }}
+  webhookTimeoutSeconds: 30
+  failurePolicy: Fail
+  background: true
+  rules:
+    - name: verify-ghcr-jakubswi-signature
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - imageReferences:
+            - { { .Values.policy.imagePattern | quote } }
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - count: 1
+              entries:
+                - keyless:
+                    subject: "https://github.com/{{ .Values.policy.githubOwner }}/{{ .Values.policy.githubRepo }}/.github/workflows/*"
+                    issuer: "https://token.actions.githubusercontent.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+          attestations:
+            - type: https://slsa.dev/provenance/v0.2
+              attestors:
+                - count: 1
+                  entries:
+                    - keyless:
+                        subject: "https://github.com/{{ .Values.policy.githubOwner }}/{{ .Values.policy.githubRepo }}/.github/workflows/*"
+                        issuer: "https://token.actions.githubusercontent.com"
+                        rekor:
+                          url: https://rekor.sigstore.dev
+              conditions:
+                - all:
+                    - key: "{{ builder.id }}"
+                      operator: Equals
+                      value: "https://github.com/actions/runner"
