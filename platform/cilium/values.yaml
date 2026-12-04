@@ -48,7 +48,8 @@ cilium:
     tls:
       auto:
         enabled: true
-        method: certmanager
+        method: cronJob
+        certValidityDuration: 1095
         certManagerIssuerRef:
           group: cert-manager.io
           kind: ClusterIssuer
