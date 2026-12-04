@@ -1,0 +1,21 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: spotify-wrapped-backend-latency
+  namespace: spotify-wrapped
+spec:
+  action: delay
+  mode: one
+  selector:
+    namespaces:
+      - spotify-wrapped
+    labelSelectors:
+      app: spotify-wrapped-backend
+  delay:
+    latency: "300ms"
+    correlation: "50"
+    jitter: "50ms"
+  loss:
+    loss: "5"
+    correlation: "25"
+  duration: "2m"

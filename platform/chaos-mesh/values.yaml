@@ -1,0 +1,51 @@
+chaos-mesh:
+  images:
+    registry: ghcr.io
+
+  certManager:
+    enabled: true
+
+  chaosDaemon:
+    runtime: containerd
+    socketPath: /run/k3s/containerd/containerd.sock
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+
+  controllerManager:
+    replicaCount: 1
+    leaderElection:
+      enabled: false
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+
+  dashboard:
+    create: true
+    replicaCount: 1
+    securityMode: true
+    ingress:
+      enabled: true
+      ingressClassName: traefik
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        traefik.ingress.kubernetes.io/router.tls: "true"
+        traefik.ingress.kubernetes.io/router.middlewares: traefik-lan-only@kubernetescrd,traefik-security-headers@kubernetescrd
+      hosts:
+        - name: chaos.jakubswi.dev
+          tls: true
+    resources:
+      requests:
+        cpu: 15m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi

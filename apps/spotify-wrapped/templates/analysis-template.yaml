@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: spotify-wrapped-canary-health
+  namespace: spotify-wrapped
+spec:
+  args:
+    - name: service-name
+      value: spotify-wrapped-backend-canary
+  metrics:
+    - name: http-success-rate
+      interval: 30s
+      count: 4
+      inconclusiveLimit: 3
+      failureLimit: 1
+      successCondition: >-
+        len(result) == 1 && !isNaN(result[0]) && result[0] >= 0.98
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*",status!~"5.."}[2m]))
+            /
+            clamp_min(sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*"}[2m])), 0.001)
+
+    - name: p95-latency-seconds
+      interval: 30s
+      count: 4
+      inconclusiveLimit: 3
+      failureLimit: 1
+      successCondition: >-
+        len(result) == 1 && !isNaN(result[0]) && result[0] <= 0.50
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(0.95,
+              sum(rate(hubble_http_request_duration_seconds_bucket{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*"}[2m])) by (le)
+            )

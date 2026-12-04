@@ -1,0 +1,17 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: canary-rollback-drill
+  namespace: spotify-wrapped
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces:
+      - spotify-wrapped
+    labelSelectors:
+      app: spotify-wrapped-backend
+  delay:
+    latency: "800ms"
+    jitter: "100ms"
+  duration: "3m"

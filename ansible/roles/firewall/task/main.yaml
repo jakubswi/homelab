@@ -1,0 +1,14 @@
+- name: Allow Kubernetes pod and service CIDRs for Cilium CNI
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+  loop:
+    - 10.42.0.0/16
+    - 10.43.0.0/16
+
+- name: Allow routed traffic within Kubernetes pod CIDR
+  community.general.ufw:
+    rule: allow
+    route: true
+    src: 10.42.0.0/16
+    dest: 10.42.0.0/16
