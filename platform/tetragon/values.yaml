@@ -1,0 +1,25 @@
+tetragon:
+  tetragon:
+    exportAllowList: |-
+      {"event_set":["PROCESS_EXEC", "PROCESS_EXIT", "PROCESS_KPROBE", "PROCESS_LSM"]}
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    prometheus:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+
+  tetragonOperator:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi

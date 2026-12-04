@@ -1,0 +1,6 @@
+dependencies:
+- name: tetragon
+  repository: https://helm.cilium.io/
+  version: 1.4.0
+digest: sha256:e0413c71faf6f4627f0b6d476cd23a26c15739e641cd61fc759827d7ded8938d
+generated: "2026-12-04T19:59:23.054932668+01:00"

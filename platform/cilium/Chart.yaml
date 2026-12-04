@@ -1,0 +1,11 @@
+apiVersion: v2
+name: cilium
+description: eBPF CNI Networking, kube-proxy replacement, and Hubble L7 Observability
+type: application
+version: 0.1.0
+appVersion: "1.20.2"
+
+dependencies:
+  - name: cilium
+    version: "1.20.2"
+    repository: "https://helm.cilium.io/"

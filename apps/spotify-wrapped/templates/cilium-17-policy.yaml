@@ -1,0 +1,25 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: spotify-wrapped-l7-guardrails
+  namespace: spotify-wrapped
+spec:
+  endpointSelector:
+    matchLabels:
+      app: spotify-wrapped-backend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: spotify-wrapped-frontend
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+                path: "/api/.*"
+              - method: "POST"
+                path: "/api/.*"
+              - method: "GET"
+                path: "/ws.*"
