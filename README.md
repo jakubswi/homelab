@@ -105,19 +105,6 @@ flowchart LR
 
 ---
 
-## Core Platform Pillars & Resource Footprint
-
-Designed to run reliably on constrained bare-metal hardware while demonstrating production cloud-native engineering practices:
-
-| Platform Pillar | Footprint | Engineering Capabilities |
-| :--- | :--- | :--- |
-| **Velero + Kopia Off-site Backups** | Very Low (~100Mi RAM idle) | Rootless Kopia filesystem backups (`03:00 UTC` schedule, `720h` retention) for stateful namespaces (`vaultwarden`, `authentik`, `audiobookshelf`, `adguard`) to AWS S3 (`eu-north-1`), enabling deterministic RTO/RPO disaster recovery drills without CSI volume snapshots. |
-| **Cosign + Kyverno Image Signing** | Low (~150Mi RAM) | SLSA supply chain security via Kyverno admission control (`ClusterPolicy/verify-cosign-keyless-images`), validating GitHub Actions OIDC keyless signatures, Rekor transparency log entries, and SLSA v0.2 builder provenance on `ghcr.io/jakubswi/*` images. |
-| **Cilium + Hubble + Tetragon** | Moderate (~350–450Mi RAM) | eBPF CNI native routing (`10.42.0.0/16`) with full `kube-proxy` replacement, Envoy L7 HTTP path/method enforcement (`CiliumNetworkPolicy`), Hubble flow observability (`hubble.jakubswi.dev`), and Tetragon kernel-level syscall blocking (`TracingPolicyNamespaced`). |
-| **Argo Rollouts + Chaos Mesh** | Moderate (~300Mi RAM) | Progressive canary deployments (`20% -> 50% -> 100%`) gated automatically by Prometheus Hubble HTTP 5xx error-rate and P95 latency `AnalysisTemplate` SLOs, paired with controlled `NetworkChaos` fault-injection rollback drills. |
-
----
-
 ## Technology Stack
 
 | Layer | Technology | Implementation Details |
