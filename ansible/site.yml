@@ -4,5 +4,6 @@
   become: true
   roles:
     - base
+    - firewall
     - k3s
     - tailscale

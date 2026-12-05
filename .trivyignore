@@ -31,3 +31,24 @@ AVD-KSV-0014
 
 # Upstream vaultwarden ConfigMap renders boolean flag SHOW_PASSWORD_HINT="false" (false positive on 'PASSWORD' substring)
 AVD-KSV-0109
+
+# Cilium CNI, Hubble, Tetragon eBPF runtime security & Chaos Mesh fault-injection daemons require hostPID, hostNetwork, host mounts, and BPF/SYS_ADMIN/NET_ADMIN capabilities
+AVD-KSV-0003
+AVD-KSV-0006
+AVD-KSV-0011
+AVD-KSV-0012
+AVD-KSV-0016
+AVD-KSV-0020
+AVD-KSV-0021
+AVD-KSV-0024
+AVD-KSV-0025
+AVD-KSV-0027
+AVD-KSV-0028
+AVD-KSV-0029
+AVD-KSV-0030
+AVD-KSV-0104
+AVD-KSV-0106
+AVD-KSV-0110
+AVD-KSV-0111
+AVD-KSV-0117
+AVD-KSV-0125

@@ -49,3 +49,8 @@ spec:
             - .spec.target.deletionPolicy
             - .spec.target.template.engineVersion
             - .spec.target.template.mergePolicy
+        - group: ""
+          kind: Secret
+          namespace: chaos-mesh
+          jsonPointers:
+            - /data

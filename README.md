@@ -4,17 +4,18 @@
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=jakubswi_homelab&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=jakubswi_homelab)
 ![Kubernetes](https://img.shields.io/badge/K3s-Bare--Metal-326CE5?logo=kubernetes&logoColor=white)
 ![GitOps](https://img.shields.io/badge/ArgoCD-ApplicationSet-EF7B4D?logo=argo&logoColor=white)
-![Policy as Code](https://img.shields.io/badge/OPA%2FConftest-Rego%20v1-7D9199?logo=openpolicyagent&logoColor=white)
+![eBPF Networking & Security](https://img.shields.io/badge/Cilium%20%2B%20Tetragon-eBPF-F8C517?logo=cilium&logoColor=black)
+![Supply Chain & Policy](https://img.shields.io/badge/Kyverno%20%2B%20Cosign-SLSA-7D9199?logo=sigstore&logoColor=white)
 
-Production-grade, zero-trust Kubernetes platform running on bare-metal Ubuntu LTS. Provisioned idempotently via **Ansible**, reconciled continuously by **ArgoCD (`ApplicationSet`), exposed with zero open router ports via **Cloudflare Zero Trust Tunnels** and **Split-Horizon DNS, and gated by a **DevSecOps & Policy-as-Code CI pipeline.
+Production-grade, zero-trust Kubernetes platform running on bare-metal Ubuntu Server LTS. Provisioned idempotently via **Ansible**, reconciled continuously by **ArgoCD (`ApplicationSet`)**, secured across the supply chain, admission, network, and kernel layers via **Cosign + Kyverno** and **Cilium + Hubble + Tetragon**, backed up off-site with **Velero + Kopia**, and validated through **Argo Rollouts + Chaos Mesh**.
 
-> **End-to-End Portfolio Ecosystem:** This GitOps infrastructure repository serves as the continuous delivery target for [`spotify-wrapped-game`](https://github.com/jakubswi/spotify-wrapped-game), deploying immutable, commit-SHA-pinned container builds (`ghcr.io/jakubswi/spotify-wrapped-game-*`) behind zero-trust `NetworkPolicy` micro-segmentation.
+> **End-to-End Portfolio Ecosystem:** This GitOps infrastructure repository serves as the continuous delivery target for [`spotify-wrapped-game`](https://github.com/jakubswi/spotify-wrapped-game), deploying keyless OIDC-signed, commit-SHA-pinned builds (`ghcr.io/jakubswi/spotify-wrapped-game-*`) behind Cilium L7 `CiliumNetworkPolicy` guardrails, Tetragon eBPF syscall rules, and Prometheus-gated canary rollouts.
 
 ---
 
 ## Architecture & Traffic Flows
 
-### 1. Split-Horizon Network & Ingress Topology
+### 1. Split-Horizon Network, eBPF Mesh & Ingress Topology
 
 ```mermaid
 flowchart TD
@@ -28,15 +29,13 @@ flowchart TD
         AdGuard["AdGuard Home DNS<br/>192.168.0.241:53"]
     end
 
-    subgraph K3s["K3s Cluster (192.168.0.52)"]
+    subgraph K3s["K3s Cluster (192.168.0.52) — Cilium eBPF Native Routing (No kube-proxy)"]
         Cloudflared["cloudflared<br/>(2 Replicas, QUIC)"]
         Traefik["Traefik Ingress<br/>192.168.0.240:443"]
         MiddlewareLAN["Middleware: lan-only<br/>(RFC1918 + Tailscale CGNAT)"]
         MiddlewarePub["Middleware: rate-limit +<br/>security-headers"]
-        Jellyfin["Jellyfin Media Server<br/>(jellyfin.jakubswi.dev)<br/>Non-Root + /dev/dri iGPU"]
-        SpotifyWrapped["Spotify Wrapped Game<br/>(wrapped.jakubswi.dev)<br/>Frontend :8080 -> Backend :5000"]
-        Grafana["Grafana Dashboard<br/>(grafana.jakubswi.dev)"]
-        ArgoCD["ArgoCD UI<br/>(argocd.jakubswi.dev)"]
+        PublicApps["Public Workloads<br/>Jellyfin (/dev/dri iGPU) • Audiobookshelf<br/>Vaultwarden • Authentik SSO<br/>Spotify Wrapped (Argo Rollout Canary + Cilium L7)"]
+        AdminUIs["LAN-Only Control Plane<br/>Grafana • ArgoCD • Hubble UI<br/>Argo Rollouts • Chaos Mesh"]
     end
 
     ExtUser -->|HTTPS| CFEdge
@@ -48,24 +47,23 @@ flowchart TD
     IntUser -->|Direct LAN HTTPS| Traefik
 
     Traefik --> MiddlewarePub
-    MiddlewarePub --> Jellyfin
-    MiddlewarePub --> SpotifyWrapped
+    MiddlewarePub --> PublicApps
 
     Traefik --> MiddlewareLAN
-    MiddlewareLAN --> Grafana
-    MiddlewareLAN --> ArgoCD
+    MiddlewareLAN --> AdminUIs
 ```
 
-### 2. GitOps, Policy-as-Code & Secret Management Pipeline
+### 2. Supply Chain Security, Progressive Delivery & Disaster Recovery Pipeline
 
 ```mermaid
 flowchart LR
     Dev["Developer"] -->|PR / Push| GH["GitHub Repo"]
-    GH -->|Path Filter| CI["GitHub Actions CI<br/>Gitleaks • Trivy SARIF • SonarCloud<br/>Ansible/ShellCheck • Kubeconform<br/>OPA Conftest • dyff PR Diff"]
-    Argo["ArgoCD<br/>(ApplicationSet)"] -->|Poll & Self-Heal| GH
-    Argo -->|Server-Side Apply| K8s["K3s Workloads"]
-    AWS["AWS Secrets Manager<br/>(eu-north-1)"] <-->|Sync Secrets| ESO["External Secrets Operator<br/>(ClusterSecretStore)"]
-    ESO -->|Inject K8s Secrets| K8s
+    GH -->|CI Gates| CI["GitHub Actions CI<br/>Gitleaks • Trivy SARIF • SonarCloud<br/>Ansible/ShellCheck • Kubeconform<br/>OPA Conftest • dyff PR Diff"]
+    Argo["ArgoCD<br/>(ApplicationSet)"] -->|Server-Side Apply| Kyverno["Kyverno Admission<br/>Cosign OIDC + SLSA Check"]
+    Kyverno -->|Admit Signed Pods| K8s["K3s Workloads<br/>(Tetragon Kernel Enforcement)"]
+    Rollouts["Argo Rollouts"] <-->|Hubble HTTP SLOs| Prom["Prometheus"]
+    Chaos["Chaos Mesh"] -.->|NetworkChaos Drills| K8s
+    Velero["Velero + Kopia<br/>(Nightly 03:00 UTC)"] ==>|Encrypted Backup| S3["AWS S3<br/>(eu-north-1)"]
 ```
 
 ## Live Cluster & Pipeline Showcase
@@ -107,17 +105,32 @@ flowchart LR
 
 ---
 
+## Core Platform Pillars & Resource Footprint
+
+Designed to run reliably on constrained bare-metal hardware while demonstrating production cloud-native engineering practices:
+
+| Platform Pillar | Footprint | Engineering Capabilities |
+| :--- | :--- | :--- |
+| **Velero + Kopia Off-site Backups** | Very Low (~100Mi RAM idle) | Rootless Kopia filesystem backups (`03:00 UTC` schedule, `720h` retention) for stateful namespaces (`vaultwarden`, `authentik`, `audiobookshelf`, `adguard`) to AWS S3 (`eu-north-1`), enabling deterministic RTO/RPO disaster recovery drills without CSI volume snapshots. |
+| **Cosign + Kyverno Image Signing** | Low (~150Mi RAM) | SLSA supply chain security via Kyverno admission control (`ClusterPolicy/verify-cosign-keyless-images`), validating GitHub Actions OIDC keyless signatures, Rekor transparency log entries, and SLSA v0.2 builder provenance on `ghcr.io/jakubswi/*` images. |
+| **Cilium + Hubble + Tetragon** | Moderate (~350–450Mi RAM) | eBPF CNI native routing (`10.42.0.0/16`) with full `kube-proxy` replacement, Envoy L7 HTTP path/method enforcement (`CiliumNetworkPolicy`), Hubble flow observability (`hubble.jakubswi.dev`), and Tetragon kernel-level syscall blocking (`TracingPolicyNamespaced`). |
+| **Argo Rollouts + Chaos Mesh** | Moderate (~300Mi RAM) | Progressive canary deployments (`20% -> 50% -> 100%`) gated automatically by Prometheus Hubble HTTP 5xx error-rate and P95 latency `AnalysisTemplate` SLOs, paired with controlled `NetworkChaos` fault-injection rollback drills. |
+
+---
+
 ## Technology Stack
 
 | Layer | Technology | Implementation Details |
 | :--- | :--- | :--- |
-| **OS & Host Provisioning** | Ubuntu Server LTS, Ansible | Hardened SSH (`PasswordAuthentication no`), `ufw` default-deny firewall, `fail2ban`, `unattended-upgrades`, LVM root expansion (`+100%FREE`), Tailscale subnet router |
-| **Container Orchestration** | K3s | Single-node bare-metal control plane (`192.168.0.52`); built-in Traefik & ServiceLB disabled in favor of GitOps-managed platform charts |
-| **GitOps Continuous Delivery** | ArgoCD | App-of-Apps bootstrap (`clusters/home/root-app.yaml`) + `ApplicationSet` Git directory generator (`platform/*`, `apps/*`) with automated pruning, self-healing, and Server-Side Apply |
-| **Networking & Ingress** | MetalLB, Traefik, Cloudflared, AdGuard Home | L2 ARP IP pool (`192.168.0.240–250`), HA QUIC Cloudflare Tunnel (zero open router ports), Split-Horizon DNS (`192.168.0.241`), wildcard Let's Encrypt TLS |
-| **TLS & Secrets Management** | cert-manager, External Secrets Operator, AWS Secrets Manager | Automated DNS-01 wildcard certificate (`*.jakubswi.dev`) via Cloudflare; zero plaintext secrets in Git via ESO + AWS Secrets Manager (`eu-north-1`) |
-| **Workloads** | Jellyfin, Spotify Wrapped Game | Hardware-accelerated Jellyfin (`/dev/dri` Intel QuickSync) and a full-stack multiplayer Spotify guessing game (Go backend + Angular frontend) |
-| **Observability** | kube-prometheus-stack, intel-gpu-exporter | Prometheus, Alertmanager, Grafana (custom workload & community dashboards), Intel iGPU metrics DaemonSet, and custom `PrometheusRule` alerts |
+| **OS & Host Provisioning** | Ubuntu Server LTS, Ansible | Hardened SSH (`PasswordAuthentication no`), `ufw` default-deny firewall + Pod/Service CIDR rules, `fail2ban`, `unattended-upgrades`, LVM root expansion (`+100%FREE`), `simpledrm` blacklist for Intel i915, Tailscale subnet router |
+| **Container Orchestration** | K3s | Single-node bare-metal control plane (`192.168.0.52`); Flannel, built-in network policy, `kube-proxy`, Traefik, and ServiceLB disabled in favor of Cilium eBPF & GitOps charts |
+| **GitOps Continuous Delivery** | ArgoCD | App-of-Apps bootstrap (`clusters/home/root-app.yaml`) + `ApplicationSet` Git directory generator (`platform/*`, `apps/*`) with automated pruning, self-healing, Authentik OIDC SSO, and Server-Side Apply |
+| **eBPF Networking & Ingress** | Cilium, Hubble, MetalLB, Traefik, Cloudflared, AdGuard Home | Native eBPF routing, `kube-proxy` replacement, Envoy L7 proxy, Hubble UI (`hubble.jakubswi.dev`), L2 ARP IP pool (`192.168.0.240–250`), HA QUIC Cloudflare Tunnel, Split-Horizon DNS (`192.168.0.241`), wildcard Let's Encrypt TLS |
+| **Supply Chain & Runtime Security** | Kyverno, Cosign, Tetragon, External Secrets Operator, cert-manager | Keyless OIDC Cosign + SLSA v0.2 verification, Tetragon eBPF kernel kprobe enforcement (`Sigkill` on sensitive file opens), ESO + AWS Secrets Manager (`eu-north-1`), DNS-01 wildcard certificate (`*.jakubswi.dev`) |
+| **Progressive Delivery & Chaos** | Argo Rollouts, Chaos Mesh | Metric-driven canary analysis (`rollouts.jakubswi.dev`) consuming Hubble HTTP telemetry; fault-injection drills (`chaos.jakubswi.dev`) validating automated rollback under latency/packet loss |
+| **Disaster Recovery** | Velero, Kopia, AWS S3 | Automated nightly (`03:00 UTC`) rootless Kopia pod-volume backups with `30-day` (`720h`) retention to AWS S3 (`eu-north-1`) |
+| **Workloads & Identity** | Authentik, Jellyfin, Audiobookshelf, Vaultwarden, Spotify Wrapped Game | Centralized SSO/OIDC/ForwardAuth (`auth.jakubswi.dev`), Intel QuickSync (`/dev/dri`) hardware transcoding, self-hosted audiobook server, Vaultwarden password manager, and multiplayer Spotify guessing game |
+| **Observability** | kube-prometheus-stack, Loki, Tempo, Grafana Alloy, intel-gpu-exporter | Prometheus, Alertmanager, Grafana (Authentik OIDC SSO + custom workload/pipeline dashboards), Loki log aggregation, Tempo distributed tracing, Alloy log collector, Intel iGPU metrics, and custom `PrometheusRule` alerts |
 | **DevSecOps CI/CD** | GitHub Actions, OPA/Conftest, Trivy, SonarCloud, Renovate | SHA-pinned Actions, Gitleaks, Trivy SARIF + GitHub Security integration, SonarCloud SAST, `kubeconform` CRD validation, Rego v1 policy gates, `dyff` PR diffs |
 
 ---
@@ -126,24 +139,24 @@ flowchart LR
 
 | Decision | Chosen Approach | Engineering Rationale |
 | :--- | :--- | :--- |
-| **Ingress & Load Balancing** | Disable K3s built-in `traefik` & `servicelb`; deploy MetalLB + Traefik via Helm | Prevents imperative manifest drift outside ArgoCD and unlocks deterministic L2 ARP static IPs (`192.168.0.240–250`) for DNS and Ingress. |
-| **External vs. Internal Routing** | Cloudflare QUIC Tunnel (WAN) + AdGuard Split-Horizon DNS (LAN) | Eliminates router port-forwarding and residential dynamic-IP issues while preventing WAN hairpin latency for local clients streaming high-bitrate Jellyfin media. |
-| **CRD Drift Reconciliation** | ArgoCD `ServerSideApply=true` + targeted `ignoreDifferences` rules | Avoids perpetual `OutOfSync` loops caused by `cert-manager` and `external-secrets` admission webhooks mutating `caBundle` fields at runtime. |
-| **Container & Cluster Hardening** | Strict `SecurityContext` + Rego v1 policies + audited `.trivyignore` | Enforces non-root, read-only filesystems and `ExternalSecret` usage across workloads while explicitly documenting unavoidable host-level exceptions (MetalLB L2 speaker, `/dev/dri` iGPU metrics). |
+| **eBPF CNI & Service Proxy** | Disable K3s Flannel & `kube-proxy`; deploy Cilium in native-routing mode with eBPF `kube-proxy` replacement | Eliminates iptables rule overhead on single-node bare metal, enables Envoy L7 HTTP path/method filtering (`CiliumNetworkPolicy`), and feeds Hubble HTTP request/latency metrics directly into Prometheus for Argo Rollouts canary gating. |
+| **Admission & Kernel Defense** | Kyverno Cosign OIDC verification + Tetragon `TracingPolicyNamespaced` | Enforces cryptographic image provenance before pod scheduling (`verifyImages` + SLSA attestation) and terminates unauthorized reads of `/etc/shadow`, `/etc/sudoers`, and `/root/.ssh` directly in the Linux kernel (`security_file_open` -> `Sigkill`). |
+| **Canary Validation & Chaos** | Argo Rollouts (`AnalysisTemplate`) + Chaos Mesh (`NetworkChaos`) | Replaces static `Recreate` deployments with automated metric gates (`hubble_http_requests_total` >= 98% success, P95 latency <= 500ms) and verifies rollback behavior deterministically via `800ms` latency fault-injection drills. |
+| **Bare-Metal Stateful Backups** | Velero + Kopia rootless filesystem backups to AWS S3 (`eu-north-1`) | Avoids CSI snapshot driver complexity on bare-metal `local-path` / `hostPath` storage while providing encrypted, deduplicated off-site backups with a 24h RPO and scripted namespace restore. |
+| **External vs. Internal Routing** | Cloudflare QUIC Tunnel (WAN) + AdGuard Split-Horizon DNS (LAN) | Eliminates router port-forwarding and dynamic-IP fragility while avoiding WAN hairpin latency for local clients; internal control planes (`argocd`, `grafana`, `hubble`, `rollouts`, `chaos`) are isolated behind `traefik-lan-only`. |
 
 ---
 
 ## Security & Defense-in-Depth
 
-* **Zero Inbound Port Forwarding:** Public services (`jellyfin.jakubswi.dev`, `wrapped.jakubswi.dev`) are exposed exclusively through an outbound-only HA QUIC tunnel (`cloudflared`, 2 replicas running as UID `65532` with `readOnlyRootFilesystem: true`) with a catch-all HTTP `404` rule for unmapped hostnames.
-* **Control Plane Segregation:** Administrative interfaces (`grafana.jakubswi.dev`, `argocd.jakubswi.dev`) are omitted from the Cloudflare Tunnel ingress map and restricted at Traefik via the `lan-only` IP allowlist (`192.168.0.0/24` LAN, `100.64.0.0/10` Tailscale CGNAT, `10.42.0.0/16` Pod CIDR).
-* **East-West Micro-Segmentation (`NetworkPolicy`):**
-  * **Jellyfin (`apps/jellyfin`):** Default-deny `NetworkPolicy` permitting ingress only from `traefik` and `monitoring` (`:8096`) and blocking egress to all RFC1918 and CGNAT private ranges.
-  * **Spotify Wrapped (`apps/spotify-wrapped`):** Zero-trust `NetworkPolicy` restricting frontend ingress (`:8080`) to `traefik`, backend ingress (`:5000`) exclusively to frontend pods, and egress to CoreDNS (`:53`) and external HTTPS (`:443`).
-* **Hardened Pod & Container Security Contexts:** Workloads enforce `runAsNonRoot: true`, `readOnlyRootFilesystem: true` (with scoped `emptyDir` scratch mounts), `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false`, and `capabilities.drop: ["ALL"]`.
-* **Policy-as-Code & Supply Chain Integrity:**
-  * **OPA / Conftest (`policy/security.rego`):** Enforces Rego v1 rules across all rendered Helm manifests to reject plaintext `Secret` objects (requiring `ExternalSecret` resources) and block `:latest` or untagged container images.
-  * **Pinned CI Dependencies:** All third-party GitHub Actions in `.github/workflows/ci.yaml` are pinned to immutable 40-character commit SHAs and maintained via `./scripts/pin-actions.sh`.
+* **Zero Inbound Port Forwarding:** Public services (`jellyfin.jakubswi.dev`, `wrapped.jakubswi.dev`, `vaultwarden.jakubswi.dev`, `auth.jakubswi.dev`, `audiobooks.jakubswi.dev`) are exposed exclusively through an outbound-only HA QUIC tunnel (`cloudflared`, 2 replicas running as UID `65532` with `readOnlyRootFilesystem: true`) with a catch-all HTTP `404` rule for unmapped hostnames.
+* **Control Plane Segregation & SSO:** Administrative interfaces (`grafana.jakubswi.dev`, `argocd.jakubswi.dev`, `hubble.jakubswi.dev`, `rollouts.jakubswi.dev`, `chaos.jakubswi.dev`) are restricted at Traefik via the `lan-only` IP allowlist (`192.168.0.0/24` LAN, `100.64.0.0/10` Tailscale CGNAT, `10.42.0.0/16` Pod CIDR) and protected by Authentik OIDC / ForwardAuth.
+* **Supply Chain Verification (Cosign + Kyverno):** `ClusterPolicy/verify-cosign-keyless-images` enforces GitHub Actions OIDC keyless image signing, Rekor transparency log verification, and SLSA v0.2 builder provenance for `ghcr.io/jakubswi/*` containers.
+* **Kernel-Level Runtime Security (Tetragon):** `TracingPolicyNamespaced` policies in `spotify-wrapped` immediately terminate (`Sigkill`) processes accessing `/etc/shadow`, `/etc/sudoers`, or `/root/.ssh` and audit (`Post`) shell and network utility executions (`/bin/sh`, `/bin/bash`, `curl`, `wget`).
+* **L3/L4 & L7 Micro-Segmentation (`NetworkPolicy` & `CiliumNetworkPolicy`):**
+  * **Spotify Wrapped (`apps/spotify-wrapped`):** Zero-trust L3/L4 `NetworkPolicy` paired with a Cilium L7 `CiliumNetworkPolicy` permitting only `GET /api/.*`, `POST /api/.*`, and `GET /ws.*` from `spotify-wrapped-frontend` to `spotify-wrapped-backend:5000`.
+  * **Stateful Apps (`jellyfin`, `audiobookshelf`, `vaultwarden`, `authentik`):** Default-deny `NetworkPolicy` isolation blocking egress to all RFC1918 and CGNAT private ranges.
+* **Policy-as-Code & CI Guardrails (`policy/security.rego`):** Enforces Rego v1 rules across all rendered Helm manifests to reject plaintext `Secret` objects (requiring `ExternalSecret` resources) and block `:latest` or untagged container images.
 
 ---
 
@@ -165,29 +178,42 @@ flowchart LR
 .
 ├── .github/workflows/
 │   └── ci.yaml               # Multi-stage GitOps CI, security scanning, OPA & PR diff pipeline
-├── ansible/                  # Host hardening (UFW, fail2ban, SSH), LVM resize, K3s & Tailscale
+├── ansible/                  # Host hardening (UFW, fail2ban, SSH), firewall CIDRs, LVM resize, K3s & Tailscale
 ├── apps/
 │   ├── adguard/              # Split-Horizon DNS server (LoadBalancer: 192.168.0.241)
+│   ├── audiobookshelf/       # Self-hosted audiobook & podcast server with NetworkPolicy isolation
 │   ├── jellyfin/             # Media server with Intel QuickSync (/dev/dri) & NetworkPolicy
-│   └── spotify-wrapped/      # Full-stack multiplayer game (Go + Angular), ESO & NetworkPolicy
+│   ├── spotify-wrapped/      # Multiplayer game, Argo Rollout canary, AnalysisTemplate, Cilium L7 & Chaos drills
+│   └── vaultwarden/          # Self-hosted password manager with ESO & NetworkPolicy
 ├── bootstrap/
 │   └── bootstrap.sh          # One-time ArgoCD installation & root-app entrypoint
 ├── clusters/home/
 │   ├── apps.yaml             # ArgoCD ApplicationSet auto-discovering platform/* and apps/*
+│   ├── argocd-cm.yaml        # ArgoCD OIDC configuration (Authentik SSO)
 │   ├── argocd-ingress.yaml   # LAN-only HTTPS ingress for ArgoCD UI
+│   ├── argocd-rbac-cm.yaml   # RBAC group mapping (homelab-admins -> role:admin)
+│   ├── oidc-secret.yaml      # ExternalSecret syncing ArgoCD OIDC secret from AWS
 │   └── root-app.yaml         # App-of-Apps root Application
 ├── platform/
+│   ├── argo-rollouts/        # Progressive delivery controller & dashboard (rollouts.jakubswi.dev)
+│   ├── authentik/            # Centralized SSO / OIDC / ForwardAuth identity provider (auth.jakubswi.dev)
 │   ├── cert-manager/         # Let's Encrypt DNS-01 ClusterIssuer via Cloudflare
+│   ├── chaos-mesh/           # Cloud-native chaos engineering controller & dashboard (chaos.jakubswi.dev)
+│   ├── cilium/               # eBPF CNI, kube-proxy replacement, Envoy L7 & Hubble UI (hubble.jakubswi.dev)
 │   ├── cloudflared/          # HA Cloudflare Zero Trust Tunnel deployment
 │   ├── external-secrets/     # ESO controller & AWS Secrets Manager ClusterSecretStore
+│   ├── intel-gpu-plugin/     # Intel iGPU device plugin DaemonSet for K3s
+│   ├── kyverno/              # Admission controller & Cosign OIDC image verification ClusterPolicy
 │   ├── metallb/              # Bare-metal L2 LoadBalancer IP pool (192.168.0.240–250)
-│   ├── monitoring/           # kube-prometheus-stack, intel-gpu-exporter, dashboards & alerts
-│   └── traefik/              # Ingress controller (192.168.0.240), wildcard TLS & middlewares
+│   ├── monitoring/           # kube-prometheus-stack, Loki, Tempo, Alloy, intel-gpu-exporter & alerts
+│   ├── tetragon/             # eBPF kernel-level syscall enforcement & TracingPolicyNamespaced rules
+│   ├── traefik/              # Ingress controller (192.168.0.240), wildcard TLS & middlewares
+│   └── velero/               # Velero + Kopia nightly S3 backups & ExternalSecrets
 ├── policy/
 │   └── security.rego         # OPA/Conftest Rego v1 guardrails (no plaintext Secrets or :latest)
 ├── scripts/
-│   ├── configure.sh          # Bootstrap domain, GitHub user, and LAN subnet replacement
 │   ├── helm-deps.sh          # Update Helm subchart dependencies and Chart.lock files
+│   ├── media-sync.py         # Media organizer & rsync uploader for Jellyfin / Audiobookshelf
 │   ├── pin-actions.sh        # Resolve and pin GitHub Actions to 40-char commit SHAs
 │   ├── render-charts.sh      # Auto-register Helm repos, build deps, and render manifests
 │   └── validate.sh           # Render all charts/manifests and run strict kubeconform checks
@@ -205,6 +231,9 @@ flowchart LR
 # Run YAML and Ansible linters locally
 make lint
 
+# Refresh Helm dependencies and Chart.lock files
+make deps
+
 # Render all Helm charts and validate schemas with kubeconform
 make validate
 
@@ -221,7 +250,7 @@ conftest test .rendered/*.yaml --policy policy/
 ## Disaster Recovery (Bare Metal to Production)
 
 ```bash
-# 1. Harden Ubuntu host, expand LVM root volume, and install K3s + Tailscale
+# 1. Harden Ubuntu host, configure UFW Pod/Service CIDRs, expand LVM root volume, and install K3s + Tailscale
 make ansible-deps
 make provision
 
@@ -236,4 +265,8 @@ unset AWS_KEY AWS_SECRET
 
 # 3. Bootstrap ArgoCD; ApplicationSet reconciles all platform/* and apps/* workloads
 make bootstrap
+
+# 4. Restore stateful workloads from the latest Velero + Kopia backup (optional DR restore)
+velero backup get
+velero restore create --from-backup <BACKUP_NAME> --wait
 ```

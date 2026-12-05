@@ -50,10 +50,6 @@ cilium:
         enabled: true
         method: cronJob
         certValidityDuration: 1095
-        certManagerIssuerRef:
-          group: cert-manager.io
-          kind: ClusterIssuer
-          name: letsencrypt-prod
     metrics:
       enabled:
         - dns:query;ignoreAAAA

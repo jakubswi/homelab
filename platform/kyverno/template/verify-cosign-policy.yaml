@@ -23,7 +23,7 @@ spec:
                 - Pod
       verifyImages:
         - imageReferences:
-            - { { .Values.policy.imagePattern | quote } }
+            - {{ .Values.policy.imagePattern | quote }}
           mutateDigest: true
           verifyDigest: true
           required: true
@@ -47,6 +47,6 @@ spec:
                           url: https://rekor.sigstore.dev
               conditions:
                 - all:
-                    - key: "{{ builder.id }}"
+                    - key: {{"{{ builder.id }}"}}
                       operator: Equals
                       value: "https://github.com/actions/runner"

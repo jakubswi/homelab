@@ -9,6 +9,10 @@ allowed_config_secrets := {
 	"alertmanager-monitoring-kube-prometheus-alertmanager",
 	"monitoring-kube-prometheus-prometheus-scrape-confg",
 	"authentik",
+	"chaos-mesh-webhook-certs",
+	"chaos-mesh-daemon-certs",
+	"chaos-mesh-daemon-client-certs",
+	"chaos-mesh-chaosd-client-certs",
 }
 
 # Deny plaintext Secrets containing data (enforce ExternalSecrets Operator)

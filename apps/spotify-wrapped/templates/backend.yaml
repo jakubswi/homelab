@@ -1,71 +1,18 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: {{ .Release.Name }}-backend
-spec:
-  replicas: {{ .Values.backend.replicas }}
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app: spotify-wrapped-backend
-  template:
-    metadata:
-      labels:
-        app: spotify-wrapped-backend
-    spec:
-      automountServiceAccountToken: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: backend
-          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
-          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
-          ports:
-            - containerPort: 5000
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-              ephemeral-storage: 64Mi
-            limits:
-              cpu: 500m
-              memory: 256Mi
-              ephemeral-storage: 256Mi
-          readinessProbe:
-            httpGet:
-              path: /api/health
-              port: 5000
-            initialDelaySeconds: 2
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /api/health
-              port: 5000
-            initialDelaySeconds: 5
-            periodSeconds: 20
-          volumeMounts:
-            - name: secrets-volume
-              mountPath: /run/secrets
-              readOnly: true
-          securityContext:
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-      volumes:
-        - name: secrets-volume
-          secret:
-            secretName: spotify-secrets
----
 apiVersion: v1
 kind: Service
 metadata:
   name: backend
+spec:
+  selector:
+    app: spotify-wrapped-backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-canary
 spec:
   selector:
     app: spotify-wrapped-backend
