@@ -3,9 +3,9 @@ name: tetragon
 description: eBPF Kernel-Level Runtime Security & Syscall Enforcement
 type: application
 version: 0.1.0
-appVersion: "1.4.0"
+appVersion: "1.8.0"
 
 dependencies:
   - name: tetragon
-    version: "1.4.0"
+    version: "1.8.0"
     repository: "https://helm.cilium.io/"

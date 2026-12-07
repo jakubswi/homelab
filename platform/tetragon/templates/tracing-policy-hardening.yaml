@@ -3,6 +3,9 @@ kind: TracingPolicyNamespaced
 metadata:
   name: block-sensitive-file-reads
   namespace: spotify-wrapped
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   kprobes:
     - call: "security_file_open"
@@ -26,6 +29,9 @@ kind: TracingPolicyNamespaced
 metadata:
   name: audit-shell-execution
   namespace: spotify-wrapped
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   kprobes:
     - call: "sys_execve"
