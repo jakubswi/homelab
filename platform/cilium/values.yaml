@@ -3,6 +3,10 @@ cilium:
   cni:
     binPath: /var/lib/rancher/k3s/data/current/bin
     confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d
+  devices:
+    - enp2s0
+  bpf:
+    hostLegacyRouting: true
 
   operator:
     replicas: 1
