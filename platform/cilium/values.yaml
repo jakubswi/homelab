@@ -1,12 +1,12 @@
 cilium:
   namespaceOverride: kube-system
+  devices:
+    - enp2s0
+  l2announcements:
+    enabled: true
   cni:
     binPath: /var/lib/rancher/k3s/data/current/bin
     confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d
-  devices:
-    - enp2s0
-  bpf:
-    hostLegacyRouting: true
 
   operator:
     replicas: 1
@@ -20,11 +20,11 @@ cilium:
 
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 200m
+      memory: 512Mi
     limits:
-      cpu: 1000m
-      memory: 768Mi
+      cpu: 2000m
+      memory: 1536Mi
 
   kubeProxyReplacement: true
   k8sServiceHost: 192.168.0.52
@@ -41,14 +41,7 @@ cilium:
   ipv4NativeRoutingCIDR: 10.42.0.0/16
 
   envoy:
-    enabled: true
-    resources:
-      requests:
-        cpu: 50m
-        memory: 128Mi
-      limits:
-        cpu: 500m
-        memory: 384Mi
+    enabled: false
 
   hubble:
     enabled: true
@@ -65,7 +58,6 @@ cilium:
         - flow
         - port-distribution
         - icmp
-        - httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction
       serviceMonitor:
         enabled: true
     relay:
