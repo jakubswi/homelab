@@ -19,9 +19,11 @@ spec:
         prometheus:
           address: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
           query: |
-            sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*",status!~"5.."}[2m]))
-            /
-            clamp_min(sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*"}[2m])), 0.001)
+            (
+              (sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*",status!~"5.."}[2m])) or vector(0))
+              /
+              sum(rate(hubble_http_requests_total{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*"}[2m]))
+            ) or vector(1)
 
     - name: p95-latency-seconds
       interval: 30s
@@ -36,4 +38,4 @@ spec:
           query: |
             histogram_quantile(0.95,
               sum(rate(hubble_http_request_duration_seconds_bucket{destination_namespace="spotify-wrapped",destination_workload=~"spotify-wrapped-backend.*"}[2m])) by (le)
-            )
+            ) or vector(0)

@@ -29,6 +29,7 @@ spec:
           ports:
             - containerPort: 5000
               name: http
+              protocol: TCP
           resources:
             requests:
               cpu: 50m
