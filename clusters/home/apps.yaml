@@ -54,3 +54,15 @@ spec:
           namespace: chaos-mesh
           jsonPointers:
             - /data
+        - group: cilium.io
+          kind: TracingPolicyNamespaced
+          jqPathExpressions:
+            - .spec.kprobes[].return
+            - .spec.kprobes[].args[].maxData
+            - .spec.kprobes[].args[].resolve
+            - .spec.kprobes[].args[].returnCopy
+        - group: apps
+          kind: StatefulSet
+          jqPathExpressions:
+            - .spec.volumeClaimTemplates[].apiVersion
+            - .spec.volumeClaimTemplates[].kind
