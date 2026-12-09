@@ -8,6 +8,10 @@ cilium:
     binPath: /var/lib/rancher/k3s/data/current/bin
     confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d
 
+  tls:
+    ca:
+      certValidityDuration: 3650
+
   operator:
     replicas: 1
     resources:
@@ -49,7 +53,7 @@ cilium:
       auto:
         enabled: true
         method: cronJob
-        certValidityDuration: 1095
+        certValidityDuration: 365
     metrics:
       enabled:
         - dns:query;ignoreAAAA
