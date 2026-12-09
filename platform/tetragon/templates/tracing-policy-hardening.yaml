@@ -42,7 +42,7 @@ spec:
       selectors:
         - matchArgs:
             - index: 0
-              operator: "In"
+              operator: "Equal"
               values:
                 - "/bin/sh"
                 - "/bin/bash"
