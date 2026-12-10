@@ -3,5 +3,5 @@ name: metallb-config
 version: 1.0.0
 dependencies:
   - name: metallb
-    version: 0.14.3
+    version: 0.16.2
     repository: https://metallb.github.io/metallb

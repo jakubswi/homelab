@@ -13,3 +13,5 @@ metadata:
 spec:
   ipAddressPools:
     - lan-pool
+  interfaces:
+    - enp2s0
