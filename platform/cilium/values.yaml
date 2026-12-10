@@ -4,8 +4,8 @@ cilium:
     - enp2s0
   l2announcements:
     enabled: false
-  extraConfig:
-    enable-lb-ipam: "false"
+  lbIPAM:
+    enabled: false
   cni:
     binPath: /var/lib/rancher/k3s/data/current/bin
     confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d

@@ -6,7 +6,7 @@ adguard-home:
 
   ingress:
     enabled: true
-    className: traefik
+    ingressClassName: traefik
     annotations:
       traefik.ingress.kubernetes.io/router.entrypoints: websecure
       traefik.ingress.kubernetes.io/router.tls: "true"
