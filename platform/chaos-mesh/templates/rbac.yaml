@@ -10,11 +10,46 @@ metadata:
   name: role-cluster-manager-chaos
 rules:
   - apiGroups: [""]
-    resources: ["pods", "namespaces"]
-    verbs: ["get", "watch", "list"]
+    resources:
+      - pods
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
   - apiGroups: ["chaos-mesh.org"]
-    resources: ["*"]
-    verbs: ["*"]
+    resources:
+      - awschaos
+      - azurechaos
+      - blockchaos
+      - dnschaos
+      - gcpchaos
+      - httpchaos
+      - iochaos
+      - jvmchaos
+      - kernelchaos
+      - networkchaos
+      - physicalmachinechaos
+      - physicalmachines
+      - podchaos
+      - podhttpchaos
+      - podiochaos
+      - podnetworkchaos
+      - remoteclusters
+      - schedules
+      - statuschecks
+      - stresschaos
+      - timechaos
+      - workflownodes
+      - workflows
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
