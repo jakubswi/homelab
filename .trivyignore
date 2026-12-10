@@ -52,3 +52,12 @@ AVD-KSV-0110
 AVD-KSV-0111
 AVD-KSV-0117
 AVD-KSV-0125
+
+# Cilium 1.20.5 DaemonSet (cilium-agent & init containers) includes SYS_MODULE for kernel networking
+AVD-KSV-0120
+
+# Chaos Mesh controller requires pods/exec for container fault injection; Chaos Mesh, Kyverno migration & Velero operators require wildcard/namespace RBAC
+AVD-KSV-0044
+AVD-KSV-0046
+AVD-KSV-0053
+AVD-KSV-0112
