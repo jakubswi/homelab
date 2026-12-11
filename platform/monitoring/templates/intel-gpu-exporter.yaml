@@ -29,7 +29,7 @@ spec:
               drop:
                 - ALL
               add:
-                - PERFMON
+                - PERFMON # NOSONAR: Required by intel_gpu_top for i915 PMU counters without SYS_ADMIN
           resources:
             requests:
               cpu: 10m
