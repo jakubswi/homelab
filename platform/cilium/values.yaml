@@ -4,6 +4,8 @@ cilium:
     - enp2s0
   l2announcements:
     enabled: false
+  enableLBIPAM: false
+  defaultLBServiceIPAM: "none"
   lbIPAM:
     enabled: false
   cni:
