@@ -30,6 +30,9 @@ spec:
             - containerPort: 5000
               name: http
               protocol: TCP
+          env:
+            - name: SPOTIFY_REDIRECT_URI
+              value: "https://wrapped.jakubswi.dev/api/spotify/callback"
           resources:
             requests:
               cpu: 50m
