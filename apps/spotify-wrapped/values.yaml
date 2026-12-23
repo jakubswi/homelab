@@ -4,13 +4,13 @@ frontend:
   replicas: 1
   image:
     repository: ghcr.io/jakubswi/spotify-wrapped-game-frontend
-    tag: c202d99c413014c6811e0f00d52dfeea23896936
+    tag: 3bde0f3eb245f3cc0a0685bb29214cdc3e9e4c57
     pullPolicy: IfNotPresent
 backend:
   replicas: 1
   image:
     repository: ghcr.io/jakubswi/spotify-wrapped-game-backend
-    tag: c202d99c413014c6811e0f00d52dfeea23896936
+    tag: 3bde0f3eb245f3cc0a0685bb29214cdc3e9e4c57
     pullPolicy: IfNotPresent
 secrets:
   awsSecretClientIdKey: SPOTIFY_CLIENT_ID
